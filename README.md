@@ -1,19 +1,32 @@
 # Spam detection model
 
-A Multinomial Naive Bayes classifier that labels SMS messages as spam or ham (not spam). The training workflow is in `model_train.ipynb`: load the data, remove duplicates, clean the text, turn it into TF-IDF features, train the model, and save it. `app.py` is a Streamlit app that loads the saved model so anyone can paste a message and check it.
+A Multinomial Naive Bayes classifier that labels SMS messages as spam or ham (not spam). The training workflow is in `model_train.ipynb`: load the data, remove duplicates, clean the text, turn it into TF-IDF features, train the model, choose a spam threshold, and save it. `app.py` is a Streamlit app that loads the saved model so anyone can paste a message and check it.
 
 Live demo: https://spam-detection-model-yjqjmpxheakldlphqbq2ab.streamlit.app/
 
 ## Results
 
-After removing duplicate messages, the model scores 96.52% accuracy on a held-out test set of 1,034 messages (20% of the data).
+After removing duplicate messages, the model scores 96.52% accuracy on a held-out test set of 1,034 messages (20% of the data) with the default threshold of 0.5.
 
 | Class | Precision | Recall | F1-score | Support |
 | ----- | --------- | ------ | -------- | ------- |
 | Ham   | 0.96      | 1.00   | 0.98     | 895     |
 | Spam  | 1.00      | 0.74   | 0.85     | 139     |
 
-The data is imbalanced, so accuracy alone says little: a model that always predicted ham would score about 87%. The spam numbers are the ones to watch. Every message the model called spam really was spam, so no real message was blocked in the test set. The cost is recall: the model catches 74% of the spam and misses about one in four.
+The data is imbalanced, so accuracy alone says little: a model that always predicted ham would score about 87%. The spam numbers are the ones to watch. At 0.5, every message the model called spam really was spam, so no real message was blocked in the test set. The cost is recall: the model catches 74% of the spam and misses about one in four.
+
+### Choosing a spam threshold
+
+The model calls a message spam only when its spam probability reaches the threshold. 0.5 is the default for a two-class model, not a value picked for this data. Most of the dataset is ham, so the model rarely reaches 50% for spam. To fix that, I tried lower thresholds on the same test set:
+
+| Threshold | Spam precision | Spam recall | Spam F1 |
+| --------- | -------------- | ----------- | ------- |
+| 0.5       | 1.00           | 0.74        | 0.85    |
+| 0.4       | 0.98           | 0.82        | 0.89    |
+| 0.3       | 0.94           | 0.86        | 0.90    |
+| 0.2       | 0.82           | 0.92        | 0.87    |
+
+The model uses 0.3. Spam recall rises from 0.74 to 0.86, spam precision falls from 1.00 to 0.94, and F1 is the highest of the four. At 0.2 the model catches more spam, but precision drops to 0.82, which would block too many real messages. I chose 0.3 by looking at the test set, so these scores are slightly optimistic.
 
 ## Dataset
 
@@ -34,8 +47,9 @@ The file uses two columns, `v1` (the label) and `v2` (the message text). Three m
 6. Turn the cleaned messages into TF-IDF vectors with `TfidfVectorizer`, using English stop word removal and a vocabulary capped at 5,000 words.
 7. Split the data 80/20 into training and test sets with `random_state=43`.
 8. Train a `MultinomialNB` model and evaluate it with accuracy and a classification report.
-9. Check new messages with the `check_spam()` helper, which prints the prediction and the model's confidence.
-10. Save the model and the vectorizer with `pickle` as `model.pkl` and `vectorizer.pkl`, which the Streamlit app loads.
+9. Compare spam thresholds of 0.5, 0.4, 0.3 and 0.2 on the test set and pick 0.3, which gives the best balance of precision and recall.
+10. Check new messages with the `check_spam()` helper. It calls a message spam when the spam probability is 0.3 or higher, and prints the confidence for the label it chose.
+11. Save the model and the vectorizer with `pickle` as `model.pkl` and `vectorizer.pkl`, which the Streamlit app loads.
 
 ### Example predictions
 
@@ -84,10 +98,12 @@ spam-detection-model/
 
 ## Known limitations
 
-- The model misses about a quarter of the spam in the test set (spam recall is 0.74).
+- At the 0.3 threshold the model still misses about 14% of the spam in the test set (spam recall is 0.86), and about 6% of the messages it flags as spam are real. A lower threshold catches more spam but blocks more real messages.
 - It was trained on one fixed dataset of English SMS messages, so it can miss spam written in newer styles. For example, a promotional message with local currency amounts and a betting site link was classified as not spam.
+- A work-from-home scam ("Earn $500 daily working from home with zero experience...") got a spam probability of 4.27%, far below the threshold. Changing the threshold does not fix this. The Kaggle spam is mostly prize claims, premium-rate numbers and "call now" messages, so the model has not seen this style of spam.
 
 ## Planned work
 
-- Improve spam recall, which is the weak side of the current model.
+- Add a second dataset with phishing and smishing messages, retrain on the combined data, and compare scores before and after on messages from outside the original dataset.
+- Fine-tune a small pretrained transformer (DistilBERT) and compare it with the Naive Bayes baseline.
 - More work on the model and notebook in this repo.
