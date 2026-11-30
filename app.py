@@ -30,14 +30,14 @@ message = st.text_area(
 )
 
 if st.button("Check Spam"):
+    THRESHOLD = 0.3
     if message.strip() == "":
         st.warning("Please enter a message first!")
     else:
         vec = cv.transform([message])
-        pred = model.predict(vec)[0]
-        prob = model.predict_proba(vec)[0][pred]
+        spam_prob = model.predict_proba(vec)[0][1]
 
-        if pred == 1:
-            st.error(f"This is a spam: confidence {prob:.2%}")
+        if spam_prob >= THRESHOLD:
+            st.error(f"This is a spam: confidence {spam_prob:.2%}")
         else:
-            st.success(f"This is not a spam message: confidence {prob:.2%}")
+            st.success(f"This is not a spam message: confidence {1- spam_prob:.2%}")
