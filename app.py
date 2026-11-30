@@ -34,7 +34,7 @@ if st.button("Check Spam"):
     if message.strip() == "":
         st.warning("Please enter a message first!")
     else:
-        vec = cv.transform([message])
+        vec = cv.transform([clean_text(message)])
         spam_prob = model.predict_proba(vec)[0][1]
 
         if spam_prob >= THRESHOLD:
