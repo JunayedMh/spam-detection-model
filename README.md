@@ -2,7 +2,7 @@
 
 A Multinomial Naive Bayes classifier that labels SMS messages as spam or ham (not spam). The training workflow is in `model_train.ipynb`: load the data, remove duplicates, clean the text, turn it into TF-IDF features, train the model, choose a spam threshold, and save it. `app.py` is a Streamlit app that loads the saved model so anyone can paste a message and check it.
 
-Live demo: https://spam-detection-model-yjqjmpxheakldlphqbq2ab.streamlit.app/
+Live demo: https://hamorspamcheck.streamlit.app/
 
 ## Results
 
